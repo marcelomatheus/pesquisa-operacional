@@ -84,3 +84,18 @@ export async function listRuns(scope = 'guest') {
   const records = await operation('runs', 'readonly', store => store.getAll());
   return (records || []).filter(item => (item.scope || 'guest') === scope).sort((a, b) => (b.recorded_at || '').localeCompare(a.recorded_at || ''));
 }
+
+/** Per-identity remote model reference, kept separate from the editable draft. */
+export async function loadCloudRef(scope) {
+  if (scope === 'guest') return null;
+  const record = await operation('meta', 'readonly', store => store.get('cloud:' + scope));
+  return record?.value || null;
+}
+export async function writeCloudRef(scope, value) {
+  if (scope === 'guest') return;
+  await operation('meta', 'readwrite', store => store.put({ key: 'cloud:' + scope, value }));
+}
+export async function clearCloudRef(scope) {
+  if (scope === 'guest') return;
+  await operation('meta', 'readwrite', store => store.delete('cloud:' + scope));
+}
