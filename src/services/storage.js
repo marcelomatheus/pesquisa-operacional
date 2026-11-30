@@ -35,12 +35,12 @@ async function operation(storeName, mode, action) {
   });
 }
 
-export async function loadDraft() {
-  const record = await operation('meta', 'readonly', store => store.get('draft'));
+export async function loadDraft(scope = "guest") {
+  const record = await operation('meta', 'readonly', store => store.get(scope === 'guest' ? 'draft' : 'draft:' + scope));
   return record?.value || null;
 }
-export async function writeDraft(model) {
-  return operation('meta', 'readwrite', store => store.put({ key: 'draft', value: model, updated_at: new Date().toISOString() }));
+export async function writeDraft(model, scope = 'guest') {
+  return operation('meta', 'readwrite', store => store.put({ key: scope === 'guest' ? 'draft' : 'draft:' + scope, value: model, updated_at: new Date().toISOString() }));
 }
 export async function listSavedModels() {
   const records = await operation('models', 'readonly', store => store.getAll());
@@ -61,8 +61,8 @@ export async function duplicateSavedModel(model, createId) {
   const duplicate = { ...model, id: createId('model'), name: `${model.name} (cópia)` };
   return saveModel(duplicate);
 }
-export async function rememberRun(entry) {
-  const record = { ...entry, id: entry.id, recorded_at: new Date().toISOString() };
+export async function rememberRun(entry, scope = 'guest') {
+  const record = { ...entry, scope, id: entry.id, recorded_at: new Date().toISOString() };
   const db = await openDb();
   await new Promise((resolve, reject) => {
     const tx = db.transaction('runs', 'readwrite');
@@ -80,7 +80,7 @@ export async function rememberRun(entry) {
   });
   return record;
 }
-export async function listRuns() {
+export async function listRuns(scope = 'guest') {
   const records = await operation('runs', 'readonly', store => store.getAll());
-  return (records || []).sort((a, b) => (b.recorded_at || '').localeCompare(a.recorded_at || ''));
+  return (records || []).filter(item => (item.scope || 'guest') === scope).sort((a, b) => (b.recorded_at || '').localeCompare(a.recorded_at || ''));
 }
