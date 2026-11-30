@@ -8,6 +8,7 @@ import {
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { Logo } from './Logo';
+import { AuthMenu } from '../auth/AuthMenu';
 import { InspectorPanel } from './InspectorPanel';
 import { MathConsole } from './MathConsole';
 
@@ -127,7 +128,7 @@ export function AppShell({ children, model, setModel, logs, selectedEntity, setS
           <ChevronRight size={15} />
         </button>
 
-        <div className="context-panel__footer"><AppNavLink item={primaryNavigation[2]} /><div className="project-status"><span>Motor matemático próprio</span></div>
+        <div className="context-panel__footer"><AuthMenu /><AppNavLink item={primaryNavigation[2]} /><div className="project-status"><span>Motor matemático próprio</span></div>
           <div className="pr4-storage-status">{dirty ? '● Alterações não salvas na biblioteca' : '✓ Modelo salvo'}</div>
           {storageWarning && <div className="pr4-storage-warning" role="alert">{storageWarning}</div>}
         </div>
