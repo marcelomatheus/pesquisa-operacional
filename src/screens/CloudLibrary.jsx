@@ -9,6 +9,8 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVers
   const { isAuthenticated, loading: authLoading, getAccessToken } = useAuth();
   const [items, setItems] = useState([]);
   const [scope, setScope] = useState('all');
+  const [query, setQuery] = useState('');
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -22,12 +24,13 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVers
     setLoading(true);
     try {
       await bootstrapAccount(getAccessToken);
-      const response = await listCloudModels(getAccessToken, scope);
+      const response = await listCloudModels(getAccessToken, scope, query, 0);
       setItems(response.items);
+      setHasMore(response.has_more);
       setError('');
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
-  }, [isAuthenticated, getAccessToken, scope]);
+  }, [isAuthenticated, getAccessToken, scope, query]);
 
   useEffect(() => { void refresh(); }, [refresh, refreshVersion]);
 
@@ -78,6 +81,7 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVers
         <button disabled={loading} onClick={refresh} aria-label="Atualizar modelos"><RefreshCw size={16}/></button>
       </div>
     </header>
+    <label className="cloud-library__search">Buscar modelos na nuvem <input value={query} onChange={e => setQuery(e.target.value)} maxLength={120} placeholder="Nome do modelo…"/></label>
     <div className="cloud-library__filters">
       {[[ 'all', 'Todos' ], [ 'mine', 'Meus modelos' ], [ 'shared', 'Compartilhados comigo' ]].map(([value,label]) =>
         <button key={value} aria-pressed={scope === value} className={scope === value ? 'is-active' : ''} onClick={() => setScope(value)}>{label}</button>)}
@@ -101,9 +105,16 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVers
       </article>)}
     </div>
     {!loading && !items.length && <p>Nenhum modelo nesta categoria.</p>}
+    {hasMore && <button disabled={loading} onClick={() => execute(async () => {
+      const page = await listCloudModels(getAccessToken, scope, query, items.length);
+      setItems(current => [...current, ...page.items]);
+      setHasMore(page.has_more);
+    }, 'Mais modelos carregados.')}>Carregar mais modelos</button>}
     {sharing && <div className="cloud-share-backdrop" role="presentation" onMouseDown={() => setSharing(null)}>
       <section className="cloud-share-dialog" role="dialog" aria-modal="true" aria-label="Compartilhamento" onMouseDown={e => e.stopPropagation()}>
         <h3>Compartilhar “{sharing.model.name}”</h3>
+        {error && <p role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
         <p>O destinatário precisa ter uma conta com e-mail verificado no Pivônauta.</p>
         <form onSubmit={e => {
           e.preventDefault();
