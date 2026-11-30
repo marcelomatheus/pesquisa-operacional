@@ -14,7 +14,7 @@ import { Review } from './screens/Review';
 import { LiveInteger, LiveReport, LiveSimplex, LiveSummary } from './screens/LiveResults';
 import { modelFingerprint, solveInteger, solveModel } from './services/solverApi';
 import { createBlankModel, newId, normalizeModelInput, validateModelLocal } from './services/model';
-import { getSavedModel, listRuns, loadDraft, rememberRun, saveModel, writeDraft } from './services/storage';
+import { getSavedModel, listRuns, loadDraft, rememberRun, saveModel, writeDraft, loadCloudRef, writeCloudRef, clearCloudRef } from './services/storage';
 import { fromBranchBoundResult, fromLegacyLog, fromSimplexResult, mergeConsoleEvents } from './services/solverEvents';
 import { AlternativesAnalysis, DualAnalysis, GeometryAnalysis } from './screens/MathAnalysis';
 import { formatCount, formatSolverStatus } from './services/mathPresentation';
@@ -73,8 +73,13 @@ export default function App() {
             setStorageWarning('Rascunho recuperado com campos incompletos. Corrija-os antes de resolver.');
           }
           setModel(canonical);
-          const saved = await getSavedModel(canonical.id);
-          if (!cancelled) setSavedSignature(saved ? JSON.stringify(normalizeModelInput(saved, { preserveId: true })) : null);
+          const cloud = isAuthenticated ? await loadCloudRef(userScope) : null;
+          const saved = cloud?.modelId === canonical.id ? null : await getSavedModel(canonical.id);
+          if (!cancelled) {
+            if (cloud?.modelId === canonical.id) setCloudRecord(cloud);
+            setSavedSignature(cloud?.modelId === canonical.id ? cloud.signature
+              : saved ? JSON.stringify(normalizeModelInput(saved, { preserveId: true })) : null);
+          }
         }
         const pastRuns = await listRuns(userScope);
         if (!cancelled && pastRuns.length) {
@@ -94,7 +99,7 @@ export default function App() {
     };
     void restore();
     return () => { cancelled = true; };
-  }, [userScope, authLoading]);
+  }, [userScope, authLoading, isAuthenticated]);
 
   useEffect(() => {
     if (!hydrated) return undefined;
@@ -113,6 +118,8 @@ export default function App() {
     }
     setModel(canonical);
     setCloudRecord(cloud);
+    if (cloud) await writeCloudRef(userScope, { ...cloud, modelId: canonical.id, signature: JSON.stringify(canonical) });
+    else await clearCloudRef(userScope);
     setSavedSignature(saved ? JSON.stringify(canonical) : null);
     setRun(null);
     setIntegerTask(null);
@@ -127,7 +134,9 @@ export default function App() {
       const record = cloudRecord && cloudRecord.permission !== 'view'
         ? await updateCloudModel(getAccessToken, cloudRecord.id, model, cloudRecord.revision)
         : await createCloudModel(getAccessToken, model);
-      setCloudRecord({ id: record.id, revision: record.revision, permission: record.permission });
+      const ref = { id: record.id, revision: record.revision, permission: record.permission, modelId: model.id, signature: JSON.stringify(model) };
+      setCloudRecord(ref);
+      await writeCloudRef(userScope, ref);
       setCloudRefreshVersion(v => v + 1);
       pushLog({ tone: 'success', text: 'Modelo salvo na biblioteca na nuvem', time: new Date().toLocaleTimeString('pt-BR') });
     } else {
