@@ -22,7 +22,10 @@ export async function libraryRequest(path, { token, method = 'GET', data, revisi
   return body;
 }
 export const bootstrapAccount = token => libraryRequest('/account/bootstrap', { token, method: 'POST' });
-export const listCloudModels = (token, scope = 'all') => libraryRequest('/library/models?scope=' + encodeURIComponent(scope), { token });
+export const listCloudModels = (token, scope = 'all', query = '', offset = 0) => {
+  const params = new URLSearchParams({ scope, q: query, offset: String(offset), limit: '30' });
+  return libraryRequest('/library/models?' + params.toString(), { token });
+};
 export const createCloudModel = (token, model, sourceId) => libraryRequest('/library/models', {
   token, method: 'POST', data: { model, ...(sourceId ? { source_id: sourceId } : {}) },
 });
