@@ -133,7 +133,7 @@ export default function App() {
       await bootstrapAccount(getAccessToken);
       const record = cloudRecord && cloudRecord.permission !== 'view'
         ? await updateCloudModel(getAccessToken, cloudRecord.id, model, cloudRecord.revision)
-        : await createCloudModel(getAccessToken, model);
+        : await createCloudModel(getAccessToken, model, cloudRecord?.permission === 'view' ? `copy:${cloudRecord.id}` : `draft:${model.id}`);
       const ref = { id: record.id, revision: record.revision, permission: record.permission, modelId: model.id, signature: JSON.stringify(model) };
       setCloudRecord(ref);
       await writeCloudRef(userScope, ref);
