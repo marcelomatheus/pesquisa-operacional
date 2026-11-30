@@ -6,9 +6,11 @@ import { examples } from '../data';
 import { normalizeModelInput, newId } from '../services/model';
 import { deleteSavedModel, duplicateSavedModel, listSavedModels } from '../services/storage';
 import { formatCount } from '../services/mathPresentation';
+import { useAuth } from '../auth/AuthProvider';
 
 export function Library({ model, onOpenModel, onSaveModel, pushLog }) {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todos');
   const [saved, setSaved] = useState([]);
@@ -58,8 +60,8 @@ export function Library({ model, onOpenModel, onSaveModel, pushLog }) {
   };
   return <div className="page">
     <header className="page-header page-header--compact">
-      <div><div className="eyebrow"><FlaskConical size={14} />Modelos de referência e meus modelos</div><h1>Biblioteca de <span>experimentos.</span></h1><p>Os modelos salvos ficam neste navegador (IndexedDB). Exporte JSON para fazer backup ou compartilhar entre dispositivos.</p></div>
-      <button className="button button--primary" disabled={busy} onClick={doSave}><Save size={16} />Salvar modelo ativo</button>
+      <div><div className="eyebrow"><FlaskConical size={14} />Modelos de referência e meus modelos</div><h1>Biblioteca de <span>experimentos.</span></h1><p>Esta seção reúne modelos antigos salvos neste navegador (IndexedDB) e exemplos. Modelos autenticados ficam na biblioteca na nuvem acima.</p></div>
+      {!isAuthenticated && <button className="button button--primary" disabled={busy} onClick={doSave}><Save size={16} />Salvar modelo ativo localmente</button>}
     </header>
     {error && <div className="import-error" role="alert">{error}</div>}
     <div className="library-toolbar">
