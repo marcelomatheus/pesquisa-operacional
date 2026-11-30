@@ -7,6 +7,9 @@ import { Editor } from './screens/Editor';
 import { Help } from './screens/Help';
 import { Landing } from './screens/Landing';
 import { Library } from './screens/Library';
+import { CloudLibrary } from './screens/CloudLibrary';
+import { useAuth } from './auth/AuthProvider';
+import { bootstrapAccount, createCloudModel, updateCloudModel } from './services/libraryApi';
 import { Review } from './screens/Review';
 import { LiveInteger, LiveReport, LiveSimplex, LiveSummary } from './screens/LiveResults';
 import { modelFingerprint, solveInteger, solveModel } from './services/solverApi';
@@ -19,6 +22,10 @@ import { formatCount, formatSolverStatus } from './services/mathPresentation';
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated, user, loading: authLoading, getAccessToken } = useAuth();
+  const userScope = isAuthenticated ? `user:${user.iss}:${user.sub}` : 'guest';
+  const [cloudRecord, setCloudRecord] = useState(null);
+  const [cloudRefreshVersion, setCloudRefreshVersion] = useState(0);
   const [model, setModel] = useState(() => normalizeModelInput(examples[0]));
   const [logs, setLogs] = useState([]);
   const [selectedEntity, setSelectedEntity] = useState({ type: 'model' });
@@ -41,10 +48,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (authLoading) return undefined;
     let cancelled = false;
+    setHydrated(false);
+    setCloudRecord(null);
+    setSavedSignature(null);
+    setModel(normalizeModelInput(examples[0]));
     const restore = async () => {
       try {
-        const stored = await loadDraft();
+        const stored = await loadDraft(userScope);
         if (!cancelled && stored) {
           let canonical;
           try {
@@ -61,7 +73,7 @@ export default function App() {
           const saved = await getSavedModel(canonical.id);
           if (!cancelled) setSavedSignature(saved ? JSON.stringify(normalizeModelInput(saved, { preserveId: true })) : null);
         }
-        const pastRuns = await listRuns();
+        const pastRuns = await listRuns(userScope);
         if (!cancelled && pastRuns.length) {
           const previousEvents = pastRuns.slice(0, 12).flatMap(entry => {
             const info = { runId: entry.id, modelName: entry.model_snapshot?.name || 'Modelo', recordedAt: entry.recorded_at };
@@ -79,28 +91,29 @@ export default function App() {
     };
     void restore();
     return () => { cancelled = true; };
-  }, []);
+  }, [userScope, authLoading]);
 
   useEffect(() => {
     if (!hydrated) return undefined;
     const timer = window.setTimeout(() => {
-      writeDraft(model).catch(error => setStorageWarning(error.message || 'Falha ao salvar rascunho.'));
+      writeDraft(model, userScope).catch(error => setStorageWarning(error.message || 'Falha ao salvar rascunho.'));
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [model, hydrated]);
+  }, [model, hydrated, userScope]);
 
-  const openModel = useCallback(async (candidate, { saved = false } = {}) => {
+  const openModel = useCallback(async (candidate, { saved = false, cloud = null } = {}) => {
     const canonical = normalizeModelInput(candidate, { preserveId: true });
     try {
-      await writeDraft(canonical);
+      await writeDraft(canonical, userScope);
     } catch (error) {
       setStorageWarning(error.message || 'Falha ao salvar modelo ativo.');
     }
     setModel(canonical);
+    setCloudRecord(cloud);
     setSavedSignature(saved ? JSON.stringify(canonical) : null);
     setRun(null);
     setIntegerTask(null);
-  }, []);
+  }, [userScope]);
 
   const saveCurrentModel = useCallback(async () => {
     const validation = validateModelLocal(model);
@@ -135,7 +148,7 @@ export default function App() {
         fromSimplexResult(calculated, { runId: executionId, modelName: model.name, recordedAt })));
       void rememberRun({ id: executionId, model_id: model.id,
         fingerprint: inputFingerprint, model_snapshot: model,
-        method: 'simplex', status: calculated.status, result: calculated })
+        method: 'simplex', status: calculated.status, result: calculated }, userScope)
         .catch(error => setStorageWarning(error.message || 'Não foi possível registrar execução.'));
       setIntegerTask(null);
       pushLog({ tone: calculated.status === 'optimal' ? 'success' : 'amber',
@@ -149,7 +162,7 @@ export default function App() {
     } finally {
       setSolving(false);
     }
-  }, [model, solving, pushLog, navigate]);
+  }, [model, solving, pushLog, navigate, userScope]);
 
   const calculateInteger = useCallback(async () => {
     if (!result || result.status !== 'optimal' || integerPendingRef.current) return;
@@ -167,7 +180,7 @@ export default function App() {
         fromBranchBoundResult(calculated, { runId: executionId, modelName: model.name, recordedAt })));
       void rememberRun({ id: executionId, model_id: model.id,
         fingerprint: inputFingerprint, model_snapshot: model,
-        method: 'branch_bound', status: calculated.status, result: calculated })
+        method: 'branch_bound', status: calculated.status, result: calculated }, userScope)
         .catch(error => setStorageWarning(error.message || 'Não foi possível registrar execução.'));
       pushLog({ tone: calculated.status === 'optimal' ? 'success' : 'amber',
         text: `Branch and Bound: ${formatSolverStatus(calculated.status)} · ${formatCount(calculated.explored_nodes, 'nó', 'nós')}`, time: 'agora' });
@@ -179,7 +192,7 @@ export default function App() {
     } finally {
       integerPendingRef.current = false;
     }
-  }, [model, result, pushLog]);
+  }, [model, result, pushLog, userScope]);
 
   useEffect(() => {
     const context = typeof document === 'undefined' ? undefined : document.modelContext;
@@ -271,6 +284,11 @@ export default function App() {
     return () => lifecycle.abort();
   }, [model, result, currentIntegerTask, navigate, pushLog, solve, openModel]);
 
+  const openCloudModel = useCallback(async record => {
+    await openModel(record.model, { saved: true, cloud: { id: record.id, revision: record.revision, permission: record.permission } });
+    navigate('/editor');
+  }, [openModel, navigate]);
+
   const dirty = savedSignature !== JSON.stringify(model);
   const shellProps = useMemo(() => ({
     model, setModel, logs, selectedEntity, setSelectedEntity,
@@ -282,7 +300,7 @@ export default function App() {
     return <Landing onNewModel={createNewModel} />;
   }
 
-  if (!hydrated) {
+  if (!hydrated || authLoading) {
     return <div className="page" role="status">Carregando modelo salvo…</div>;
   }
 
@@ -290,7 +308,7 @@ export default function App() {
     <AppShell {...shellProps}>
       <Routes location={location} key={location.pathname}>
         <Route path="/workspace" element={<Dashboard model={model} result={result} integerTask={currentIntegerTask} onNewModel={createNewModel} />} />
-        <Route path="/library" element={<Library model={model} onOpenModel={openModel} onSaveModel={saveCurrentModel} pushLog={pushLog} />} />
+        <Route path="/library" element={<><CloudLibrary onOpenCloudModel={openCloudModel} onSaveCloudCurrent={saveCurrentModel} refreshVersion={cloudRefreshVersion} /><Library model={model} onOpenModel={openModel} onSaveModel={saveCurrentModel} pushLog={pushLog} /></>} />
         <Route path="/editor" element={<Editor model={model} setModel={setModel} onApplyModel={openModel} pushLog={pushLog} setSelectedEntity={setSelectedEntity} />} />
         <Route path="/review" element={<Review model={model} solve={solve} solving={solving} solveError={solveError} />} />
         <Route path="/results/summary" element={<LiveSummary model={model} result={result} integerTask={currentIntegerTask} />} />
