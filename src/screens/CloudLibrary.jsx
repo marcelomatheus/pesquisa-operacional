@@ -5,7 +5,7 @@ import { listSavedModels } from '../services/storage';
 import { bootstrapAccount, listCloudModels, deleteCloudModel, copyCloudModel, shareCloudModel,
   createCloudModel, listCloudShares, removeCloudShare, updateCloudShare } from '../services/libraryApi';
 
-export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent }) {
+export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVersion }) {
   const { isAuthenticated, loading: authLoading, getAccessToken } = useAuth();
   const [items, setItems] = useState([]);
   const [scope, setScope] = useState('all');
@@ -29,7 +29,7 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent }) {
     finally { setLoading(false); }
   }, [isAuthenticated, getAccessToken, scope]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh, refreshVersion]);
 
   const execute = async (task, success) => {
     setLoading(true); setError(''); setNotice('');
