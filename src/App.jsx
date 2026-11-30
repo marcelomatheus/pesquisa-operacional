@@ -51,6 +51,9 @@ export default function App() {
     if (authLoading) return undefined;
     let cancelled = false;
     setHydrated(false);
+    setLogs([]);
+    setRun(null);
+    setIntegerTask(null);
     setCloudRecord(null);
     setSavedSignature(null);
     setModel(normalizeModelInput(examples[0]));
