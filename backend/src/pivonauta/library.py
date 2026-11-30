@@ -217,7 +217,9 @@ def copy_model(id: str, db: Session = Depends(db_session), principal: Principal 
     original, _ = accessible(db, id, user)
     payload = {**original.payload, "id": "model-" + new_uuid(), "name": original.name + " (cópia)"}
     model = ModelRecord(owner_id=user.id, name=payload["name"], sense=original.sense, payload=payload)
-    db.add(model); db.commit(); db.refresh(model)
+    db.add(model)
+    db.commit()
+    db.refresh(model)
     return describe(model, "owner")
 
 @router.get("/library/models/{id}/shares")
@@ -252,7 +254,8 @@ def modify_share(id: str, recipient_id: str, data: SharePatch,
     share = db.get(ShareRecord, (id, recipient_id))
     if not share:
         raise HTTPException(404, "Compartilhamento não encontrado")
-    share.permission = data.permission; db.commit()
+    share.permission = data.permission
+    db.commit()
     return {"user_id": recipient_id, "permission": data.permission}
 
 @router.delete("/library/models/{id}/shares/{recipient_id}", status_code=204)
@@ -263,4 +266,5 @@ def remove_share(id: str, recipient_id: str, db: Session = Depends(db_session),
     share = db.get(ShareRecord, (id, recipient_id))
     if not share:
         raise HTTPException(404, "Compartilhamento não encontrado")
-    db.delete(share); db.commit()
+    db.delete(share)
+    db.commit()
