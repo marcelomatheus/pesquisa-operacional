@@ -8,11 +8,12 @@ import uuid
 from contextlib import contextmanager
 from threading import BoundedSemaphore
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
+from .auth import Principal, current_user
 from . import __version__
 from .domain import InvalidModel
 from .branch_bound import solve_branch_bound
@@ -59,7 +60,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "X-Request-ID"],
+    allow_headers=["Content-Type", "X-Request-ID", "Authorization"],
 )
 
 
@@ -143,6 +144,11 @@ def health_live():
 @app.get("/api/v1/health/ready", response_model=HealthResponse)
 def health_ready():
     return {"status": "ready", "version": __version__}
+
+
+@app.get("/api/v1/auth/me")
+def auth_me(user: Principal = Depends(current_user)):
+    return {"sub": user.sub, "iss": user.issuer}
 
 
 @app.post("/api/v1/models/validate", response_model=ModelValidationResponse)
