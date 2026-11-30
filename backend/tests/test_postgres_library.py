@@ -3,8 +3,9 @@ import os
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from pivonauta.database import ModelRecord, UserRecord, engine, db_session, new_uuid
+from pivonauta.database import ModelRecord, UserRecord, engine, new_uuid
 
 @pytest.mark.skipif(not os.getenv("PIVONAUTA_TEST_POSTGRES_URL"), reason="PostgreSQL CI service not configured")
 def test_postgres_jsonb_and_user_isolation():
@@ -12,7 +13,7 @@ def test_postgres_jsonb_and_user_isolation():
     os.environ["DATABASE_URL"] = url
     engine.cache_clear()
     try:
-        with next(db_session()) as db:
+        with Session(engine()) as db:
             alice = UserRecord(id=new_uuid(), issuer="https://ci.example/", subject="alice", name="Alice")
             bob = UserRecord(id=new_uuid(), issuer="https://ci.example/", subject="bob", name="Bob")
             db.add_all([alice, bob])
