@@ -118,12 +118,22 @@ export default function App() {
   const saveCurrentModel = useCallback(async () => {
     const validation = validateModelLocal(model);
     if (!validation.valid) throw new Error(validation.errors[0]);
-    await writeDraft(model);
-    await saveModel(model);
+    await writeDraft(model, userScope);
+    if (isAuthenticated) {
+      await bootstrapAccount(getAccessToken);
+      const record = cloudRecord && cloudRecord.permission !== 'view'
+        ? await updateCloudModel(getAccessToken, cloudRecord.id, model, cloudRecord.revision)
+        : await createCloudModel(getAccessToken, model);
+      setCloudRecord({ id: record.id, revision: record.revision, permission: record.permission });
+      setCloudRefreshVersion(v => v + 1);
+      pushLog({ tone: 'success', text: 'Modelo salvo na biblioteca na nuvem', time: new Date().toLocaleTimeString('pt-BR') });
+    } else {
+      await saveModel(model);
+      pushLog({ tone: 'success', text: 'Modelo salvo na biblioteca local', time: new Date().toLocaleTimeString('pt-BR') });
+    }
     setSavedSignature(JSON.stringify(model));
     setStorageWarning('');
-    pushLog({ tone: 'success', text: 'Modelo salvo na biblioteca local', time: new Date().toLocaleTimeString('pt-BR') });
-  }, [model, pushLog]);
+  }, [model, pushLog, userScope, isAuthenticated, getAccessToken, cloudRecord]);
 
   const createNewModel = useCallback(async () => {
     await openModel(createBlankModel());
