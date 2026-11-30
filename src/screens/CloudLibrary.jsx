@@ -105,11 +105,15 @@ export function CloudLibrary({ onOpenCloudModel, onSaveCloudCurrent, refreshVers
       </article>)}
     </div>
     {!loading && !items.length && <p>Nenhum modelo nesta categoria.</p>}
-    {hasMore && <button disabled={loading} onClick={() => execute(async () => {
-      const page = await listCloudModels(getAccessToken, scope, query, items.length);
-      setItems(current => [...current, ...page.items]);
-      setHasMore(page.has_more);
-    }, 'Mais modelos carregados.')}>Carregar mais modelos</button>}
+    {hasMore && <button disabled={loading} onClick={async () => {
+      setLoading(true);
+      try {
+        const page = await listCloudModels(getAccessToken, scope, query, items.length);
+        setItems(current => [...current, ...page.items]);
+        setHasMore(page.has_more);
+      } catch (e) { setError(e.message); }
+      finally { setLoading(false); }
+    }}>Carregar mais modelos</button>}
     {sharing && <div className="cloud-share-backdrop" role="presentation" onMouseDown={() => setSharing(null)}>
       <section className="cloud-share-dialog" role="dialog" aria-modal="true" aria-label="Compartilhamento" onMouseDown={e => e.stopPropagation()}>
         <h3>Compartilhar “{sharing.model.name}”</h3>
