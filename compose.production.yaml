@@ -11,6 +11,7 @@ services:
       PIVONAUTA_ALLOWED_ORIGINS: https://${DOMAIN_NAME:?DOMAIN_NAME is required}
       AUTH0_DOMAIN: ${AUTH0_DOMAIN:?AUTH0_DOMAIN is required}
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:?AUTH0_AUDIENCE is required}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
     init: true
     restart: unless-stopped
     read_only: true
@@ -29,6 +30,7 @@ services:
     networks:
       - backend
       - auth_egress
+      - database_external
     healthcheck:
       test:
         - CMD
@@ -104,6 +106,9 @@ networks:
     internal: true
   auth_egress:
     driver: bridge
+  database_external:
+    external: true
+    name: ${DATABASE_NETWORK:-celo-network}
   proxy:
     external: true
     name: ${PROXY_NETWORK:-celo-network}

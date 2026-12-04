@@ -13,6 +13,7 @@ import './styles-pr5.css'
 import './styles-pr6.css'
 import './styles-pr7.css'
 import './styles-auth.css'
+import './styles-cloud.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

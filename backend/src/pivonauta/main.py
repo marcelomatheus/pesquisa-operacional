@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from .auth import Principal, current_user
+from .library import router as library_router
 from . import __version__
 from .domain import InvalidModel
 from .branch_bound import solve_branch_bound
@@ -49,6 +50,7 @@ def computation_slot():
         compute_slots.release()
 
 app = FastAPI(title="PivôNauta API", version=__version__, description="Simplex and Branch and Bound, handcrafted in pure Python")
+app.include_router(library_router)
 allowed_origins = tuple(
     origin.strip().rstrip("/")
     for origin in os.getenv(
