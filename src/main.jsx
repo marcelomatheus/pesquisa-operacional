@@ -22,3 +22,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </HashRouter>
   </React.StrictMode>,
 )
+
+import './styles-geometry-3d.css'
