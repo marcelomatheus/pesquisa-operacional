@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity, AlertCircle, ArrowLeft, ArrowRight, BarChart3, Check,
   ChevronLeft, ChevronRight, GitBranch, Sigma, Table2, Target,
 } from 'lucide-react';
 import {
-  analyzeAlternatives, calculateGeometry, displayNumber, modelFingerprint,
+  analyzeAlternatives, calculateGeometry, calculateGeometry3D, displayNumber, modelFingerprint,
   solveDual, SOLVE_STATUSES,
 } from '../services/solverApi';
 import { TableauViewer } from '../components/TableauViewer';
 import { OptimizationPlot } from '../components/OptimizationPlot';
+const OptimizationPlot3D = lazy(() => import('../components/OptimizationPlot3D').then(module => ({ default: module.OptimizationPlot3D })));
 import { formatRegionType, translateSolverMessage } from '../services/mathPresentation';
 
 function AnalysisHeader({ title, eyebrow, description, icon: Icon }) {
@@ -130,6 +131,27 @@ export function AlternativesAnalysis({ model }) {
   </div>;
 }
 
+function GeometryAnalysis3D({ model, integerTask }) {
+  const [state, retry] = useRemoteAnalysis(model, calculateGeometry3D);
+  const geometry = state.data;
+  return <div className="page result-page graph-page">
+    <AnalysisHeader title="Região viável 3D" eyebrow="Geometria espacial · cálculo real" icon={BarChart3}
+      description="Explore as faces, os vértices e os ótimos de um modelo com três variáveis." />
+    <AsyncState state={state} onRetry={retry} />
+    {geometry && (geometry.status === 'feasible'
+      ? <section className="panel graph-main" style={{ padding: 16 }}>
+          <Suspense fallback={<p role="status">Preparando visualização 3D…</p>}>
+            <OptimizationPlot3D geometry={geometry} model={model} integerTask={integerTask} />
+          </Suspense>
+        </section>
+      : <section className="panel" style={{ padding: 28 }}>
+          <h2>{geometry.status === 'infeasible' ? 'Região inviável' : 'Geometria não certificada'}</h2>
+          <p>{geometry.message}</p>
+          <button className="button button--secondary" onClick={retry}>Calcular novamente</button>
+        </section>)}
+  </div>;
+}
+
 export function GeometryAnalysis({ model, result, integerTask, onStartInteger }) {
   const [state, retry] = useRemoteAnalysis(model, calculateGeometry, model.variables.length === 2);
   const [alternativesState] = useRemoteAnalysis(model, analyzeAlternatives, model.variables.length === 2);
@@ -139,6 +161,7 @@ export function GeometryAnalysis({ model, result, integerTask, onStartInteger })
   });
   const toggle = key => setLayers(old => ({ ...old, [key]: !old[key] }));
   const geometry = state.data;
+  if (model.variables.length === 3) return <GeometryAnalysis3D model={model} integerTask={integerTask} />;
   if (model.variables.length !== 2) return <div className="page result-page graph-page">
     <AnalysisHeader title="Região viável" eyebrow="Geometria 2D" icon={BarChart3}
       description="A representação gráfica é disponível somente para modelos com duas variáveis de decisão." />
