@@ -22,13 +22,14 @@ from .schemas import AnalysisRequest, GeometryRequest, IntegerRequest, ModelRequ
 from .duality import solve_dual
 from .alternatives import analyze_optima
 from .geometry import build_geometry
+from .geometry_3d import build_geometry_3d
 from .simplex import solve_simplex
 from .standard_form import describe_standard_form
 from .report_data import collect_report
 from .report_pdf import build_report_pdf
 from .response_schemas import (
     AlternativesResponse, DualityResponse, GeometryResponse, HealthResponse,
-    IntegerResponse, ModelValidationResponse, SolveResponse, StandardFormResponse,
+    IntegerResponse, ModelValidationResponse, SolveResponse, StandardFormResponse, Geometry3DResponse,
 )
 
 logger = logging.getLogger("pivonauta")
@@ -197,6 +198,13 @@ def calculate_geometry(request: GeometryRequest):
     model = request.model.to_domain()
     with computation_slot():
         return build_geometry(model, **request.options.model_dump()).to_dict()
+
+
+@app.post("/api/v1/geometry/3d", response_model=Geometry3DResponse)
+def calculate_geometry_3d(request: GeometryRequest):
+    model = request.model.to_domain()
+    with computation_slot():
+        return build_geometry_3d(model).to_dict()
 
 
 @app.post("/api/v1/models/standard-form", response_model=StandardFormResponse)
