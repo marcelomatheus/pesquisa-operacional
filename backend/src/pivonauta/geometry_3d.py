@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from itertools import combinations
-from math import atan2, isfinite, sqrt
+from math import isfinite, sqrt
 from time import monotonic
 
 from .domain import InvalidModel, LinearProgram, Variable
@@ -159,14 +159,10 @@ def _face_vertices(indices: list[int], vertices: list[Vec3], normal: Vec3) -> li
     """Order boundary points counterclockwise on a plane and remove collinear points."""
     if len(indices) < 3:
         return []
-    centre = tuple(sum(vertices[index][axis] for index in indices) / len(indices) for axis in range(3))
     direction = min((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0),
                     key=lambda axis: abs(_dot(axis, normal)))
     u = _unit(_cross(normal, direction))
     v = _cross(normal, u)
-    ordered = sorted(indices, key=lambda index: atan2(
-        _dot(tuple(vertices[index][j] - centre[j] for j in range(3)), v),
-        _dot(tuple(vertices[index][j] - centre[j] for j in range(3)), u)))
     # Monotone chain in the plane: avoid triangles with collinear boundary points.
     projected = {i: (_dot(vertices[i], u), _dot(vertices[i], v)) for i in indices}
     def turn(i: int, j: int, k: int) -> float:
