@@ -1,0 +1,27 @@
+.geometry-3d{display:grid;gap:16px;color:inherit;min-width:0}
+.geometry-3d__toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.geometry-3d__toolbar>div{display:grid;gap:5px}
+.geometry-3d__toolbar small{color:#aab5ce;font-size:12px}
+.geometry-3d button{font:inherit;cursor:pointer;border:1px solid rgba(139,161,204,.36);background:rgba(92,113,166,.13);border-radius:8px;color:inherit;padding:8px 11px;display:inline-flex;align-items:center;gap:7px}
+.geometry-3d button:focus-visible{outline:2px solid #71cbbf;outline-offset:2px}
+.geometry-3d__viewport{height:clamp(320px,53vw,575px);border:1px solid #2c415b;border-radius:14px;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:#0b1425}
+.geometry-3d__viewport:active{cursor:grabbing}
+.geometry-3d__viewport canvas{display:block;outline:none}
+.geometry-3d__axis-legend{position:absolute;bottom:12px;left:12px;background:rgba(7,16,30,.75);pointer-events:none;padding:8px 12px;border-radius:8px;display:flex;gap:12px;flex-wrap:wrap;color:#c2d7e7;font:12px monospace}
+.geometry-3d__axis-legend span:nth-child(1){color:#70bde5}
+.geometry-3d__axis-legend span:nth-child(2){color:#81d6af}
+.geometry-3d__axis-legend span:nth-child(3){color:#d3aaee}
+.geometry-3d__controls{display:flex;flex-wrap:wrap;gap:10px 14px}
+.geometry-3d__controls label{display:flex;align-items:center;gap:6px;font-size:13px}
+.geometry-3d__selection{border:1px solid rgba(106,212,201,.5);background:rgba(51,149,145,.1);border-radius:9px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.geometry-3d__stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.geometry-3d__stats span{border:1px solid rgba(128,145,186,.2);padding:12px;border-radius:10px;display:grid;gap:5px}
+.geometry-3d__stats small{color:#aab5ce;font-size:11px}
+.geometry-3d__warning{border-left:3px solid #e9ad62;background:rgba(233,173,98,.09);padding:10px 14px;border-radius:6px;font-size:13px}
+.geometry-3d details{font-size:13px}
+.geometry-3d summary{cursor:pointer;padding:8px}
+.geometry-3d__table-wrap{overflow-x:auto;max-height:280px;overflow-y:auto}
+.geometry-3d table{width:100%;border-collapse:collapse}
+.geometry-3d th,.geometry-3d td{text-align:left;padding:7px 12px;border-bottom:1px solid rgba(126,143,185,.22)}
+.geometry-3d__fallback{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:30px;text-align:center;color:#b6c7da}
+@media(max-width:600px){.geometry-3d__toolbar{align-items:flex-start}.geometry-3d__viewport{height:360px}.geometry-3d__axis-legend{gap:7px;font-size:11px}}
