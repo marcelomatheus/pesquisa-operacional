@@ -13,7 +13,7 @@ const model = {
   constraints: [{ id: 'r1', coefficients: [1, 1, 1], operator: 'le', rhs: 10 }],
 };
 
-test('grafo 3D integra backend, camadas, vértices e navegação sem erros JS', async ({ page }) => {
+test('grafo 3D integra backend, camadas, vértices e navegação sem erros JS', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/#/editor');
@@ -34,7 +34,7 @@ test('grafo 3D integra backend, camadas, vértices e navegação sem erros JS', 
   await expect(page.getByRole('heading', { name: 'Região viável 3D' })).toBeVisible();
   await expect(page.getByText('Vértices no recorte')).toBeVisible();
   await expect(page.locator('.geometry-3d__viewport')).toBeVisible();
-  await page.locator('.geometry-3d__viewport').screenshot({ path: 'test-results/geometry-3d.png' });
+  await page.locator('.geometry-3d__viewport').screenshot({ path: testInfo.outputPath('geometry-3d.png') });
   const viewport = page.locator('.geometry-3d__viewport');
   await viewport.scrollIntoViewIfNeeded();
   await viewport.hover();
