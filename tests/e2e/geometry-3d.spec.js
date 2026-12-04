@@ -34,6 +34,7 @@ test('grafo 3D integra backend, camadas, vértices e navegação sem erros JS', 
   await expect(page.getByRole('heading', { name: 'Região viável 3D' })).toBeVisible();
   await expect(page.getByText('Vértices no recorte')).toBeVisible();
   await expect(page.locator('.geometry-3d__viewport')).toBeVisible();
+  await page.locator('.geometry-3d__viewport').screenshot({ path: 'test-results/geometry-3d.png' });
   const viewport = page.locator('.geometry-3d__viewport');
   await viewport.scrollIntoViewIfNeeded();
   await viewport.hover();
