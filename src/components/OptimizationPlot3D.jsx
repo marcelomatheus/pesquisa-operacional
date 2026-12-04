@@ -138,7 +138,7 @@ export function OptimizationPlot3D({ geometry, model, integerTask }) {
         <Maximize2 size={26}/><strong>WebGL indisponível</strong>
         <p>O navegador não permite gráficos 3D. Consulte os vértices e o resultado matemático abaixo.</p></div>}
       <div className="geometry-3d__axis-legend" aria-label="Eixos cartesianos">
-        <span>X: {model.variables[0]?.id}</span><span>Y: {model.variables[1]?.id}</span><span>Z: {model.variables[2]?.id}</span>
+        <span>{model.variables[0]?.id} · horizontal</span><span>{model.variables[1]?.id} · profundidade</span><span>{model.variables[2]?.id} · vertical</span>
       </div>
     </div>
     <div className="geometry-3d__controls">
