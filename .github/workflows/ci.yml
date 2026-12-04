@@ -45,3 +45,34 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install -e ".[dev,oracle]"
       - run: pytest -q tests/test_solver_oracle.py
+
+  postgres_library:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pivonauta
+          POSTGRES_PASSWORD: pivonauta_ci
+          POSTGRES_DB: pivonauta_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pivonauta -d pivonauta_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+psycopg://pivonauta:pivonauta_ci@localhost:5432/pivonauta_test
+      PIVONAUTA_TEST_POSTGRES_URL: postgresql+psycopg://pivonauta:pivonauta_ci@localhost:5432/pivonauta_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e ".[dev]"
+      - run: alembic upgrade head
+      - run: pytest -q tests/test_postgres_library.py
