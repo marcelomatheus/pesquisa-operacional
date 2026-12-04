@@ -95,6 +95,10 @@ export function analyzeAlternatives(model, options) {
   }, options);
 }
 
+export function calculateGeometry3D(model, options) {
+  return request('/geometry/3d', { model: normalizeModel(model) }, options);
+}
+
 export function calculateGeometry(model, options) {
   const normalized = normalizeModel(model);
   const forceAll = !normalized.variables.some(variable => variable.domain === 'integer');
