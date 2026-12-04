@@ -109,7 +109,6 @@ export function OptimizationPlot3D({ geometry, model, integerTask }) {
   const onPointerDown = e => {
     if (e.button !== 0) return;
     dragging.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onPointerMove = e => {
     if (!dragging.current || dragging.current.id !== e.pointerId) return;
@@ -129,6 +128,7 @@ export function OptimizationPlot3D({ geometry, model, integerTask }) {
     </div>
     <div className="geometry-3d__viewport" onPointerDown={onPointerDown} onPointerMove={onPointerMove}
       onPointerUp={() => { dragging.current = null; }} onPointerCancel={() => { dragging.current = null; }}
+      onPointerLeave={() => { dragging.current = null; }}
       onWheel={e => { e.preventDefault(); setOrbit(prev => ({ ...prev, distance: Math.max(5, Math.min(30, prev.distance * (e.deltaY > 0 ? 1.09 : .91))) })); }}>
       {webglAvailable ? <Canvas frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 48, near: 0.01, far: 100, position: [8, 8, 8] }}
         onCreated={({ gl }) => { gl.setClearColor(LIGHT_BG); }}>
