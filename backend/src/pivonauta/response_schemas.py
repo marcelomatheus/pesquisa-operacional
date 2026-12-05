@@ -110,6 +110,23 @@ class GeometryResponse(ApiResponse):
     integer_lattice: dict[str, Any] | None = None
 
 
+class Geometry3DResponse(ApiResponse):
+    status: str
+    region_type: str
+    bounded: bool | None
+    dimension: int | None
+    viewport: dict[str, float]
+    vertices: list[list[float]]
+    true_vertices: list[list[float]]
+    faces: list[dict[str, Any]]
+    edges: list[list[int]]
+    constraints: list[dict[str, Any]]
+    optimal_point: list[float] | None
+    optimal_value: float | None
+    clipped: bool
+    message: str
+
+
 class StandardFormResponse(ApiResponse):
     sense: str
     original_sense: str
